@@ -1,5 +1,5 @@
 
-// Roll number: BSCS26028
+ // Roll number: BSCS26028
 #include "picture.h"
 #include "helper.h"
 #include <cstdlib>
@@ -29,6 +29,7 @@ int colors[7][3] = {
 int currentShape = 0;
 int pieceX = 3;
 int pieceY = 0;
+int score = 0;
 
 void drawRectangle(int x, int y, int width, int height, int r, int g, int b) {
     int row = y;
@@ -105,12 +106,143 @@ void rotatePiece() {
     }
 }
 
+void lockPiece() {
+    int row = 0;
+
+    while (row < 4) {
+        int col = 0;
+
+        while (col < 4) {
+            if (shapes[currentShape][row][col] == 1) {
+                int x = pieceX + col;
+                int y = pieceY + row;
+
+                if (x >= 0 && x < COLS && y >= 0 && y < ROWS) {
+                    board[y][x] = currentShape + 1;
+                }
+            }
+            col++;
+        }
+        row++;
+    }
+}
+
+void clearRows() {
+    int row = ROWS - 1;
+
+    while (row >= 0) {
+        int col = 0;
+        bool full = true;
+
+        while (col < COLS) {
+            if (board[row][col] == 0) {
+                full = false;
+            }
+            col++;
+        }
+
+        if (full) {
+            int moveRow = row;
+
+            while (moveRow > 0) {
+                col = 0;
+
+                while (col < COLS) {
+                    board[moveRow][col] = board[moveRow - 1][col];
+                    col++;
+                }
+                moveRow--;
+            }
+
+            col = 0;
+
+            while (col < COLS) {
+                board[0][col] = 0;
+                col++;
+            }
+
+            score = score + 100;
+        }
+        else {
+            row--;
+        }
+    }
+}
+
+void newPiece() {
+    currentShape = rand() % 7;
+    pieceX = 3;
+    pieceY = 0;
+}
+
 void drawBlock(int x, int y, int r, int g, int b) {
     int screenX = 50 + x * SIZE;
     int screenY = 20 + y * SIZE;
 
     drawRectangle(screenX, screenY, SIZE, SIZE, 40, 40, 40);
     drawRectangle(screenX + 2, screenY + 2, SIZE - 4, SIZE - 4, r, g, b);
+}
+
+int digits[10][5][3] = {
+    {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
+    {{0,1,0},{1,1,0},{0,1,0},{0,1,0},{1,1,1}},
+    {{1,1,1},{0,0,1},{1,1,1},{1,0,0},{1,1,1}},
+    {{1,1,1},{0,0,1},{1,1,1},{0,0,1},{1,1,1}},
+    {{1,0,1},{1,0,1},{1,1,1},{0,0,1},{0,0,1}},
+    {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}},
+    {{1,1,1},{1,0,0},{1,1,1},{1,0,1},{1,1,1}},
+    {{1,1,1},{0,0,1},{0,1,0},{0,1,0},{0,1,0}},
+    {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,1,1}},
+    {{1,1,1},{1,0,1},{1,1,1},{0,0,1},{1,1,1}}
+};
+
+void drawDigit(int number, int x, int y) {
+    int row = 0;
+
+    while (row < 5) {
+        int col = 0;
+
+        while (col < 3) {
+            if (digits[number][row][col] == 1) {
+                drawRectangle(x + col * 4, y + row * 4, 3, 3, 255, 255, 255);
+            }
+            col++;
+        }
+        row++;
+    }
+}
+
+void drawScore() {
+    drawRectangle(280, 20, 35, 30, 18, 20, 28);
+
+    int number = score;
+    int count = 0;
+    int temp = number;
+
+    if (temp == 0) {
+        count = 1;
+    }
+
+    while (temp > 0) {
+        count++;
+        temp = temp / 10;
+    }
+
+    int values[10] = {};
+    int i = count - 1;
+
+    while (i >= 0) {
+        values[i] = number % 10;
+        number = number / 10;
+        i--;
+    }
+
+    i = 0;
+
+    while (i < count) {
+        drawDigit(values[i], 280 + i * 14, 25);
+        i++;
+    }
 }
 
 void drawGame() {
@@ -122,7 +254,17 @@ void drawGame() {
         int col = 0;
 
         while (col < COLS) {
-            drawBlock(col, row, 65, 65, 65);
+            if (board[row][col] != 0) {
+                int color = board[row][col] - 1;
+
+                drawBlock(col, row,
+                          colors[color][0],
+                          colors[color][1],
+                          colors[color][2]);
+            }
+            else {
+                drawBlock(col, row, 65, 65, 65);
+            }
             col++;
         }
         row++;
@@ -144,6 +286,8 @@ void drawGame() {
         }
         row++;
     }
+
+    drawScore();
 }
 
 int main() {
@@ -178,15 +322,20 @@ int main() {
             rotatePiece();
         }
 
+        double fallSpeed = 0.5;
+
         if (is_key_down(264)) {
+            fallSpeed = 0.05;
+        }
+
+        if (get_time() - lastFallTime >= fallSpeed) {
             if (canMove(pieceX, pieceY + 1, shapes[currentShape])) {
                 pieceY++;
             }
-        }
-
-        if (get_time() - lastFallTime >= 0.5) {
-            if (canMove(pieceX, pieceY + 1, shapes[currentShape])) {
-                pieceY++;
+            else {
+                lockPiece();
+                clearRows();
+                newPiece();
             }
 
             lastFallTime = get_time();
