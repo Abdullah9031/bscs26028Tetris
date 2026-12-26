@@ -1,5 +1,5 @@
 
- // Roll number: BSCS26028
+// Roll number: BSCS26028
 #include "picture.h"
 #include "helper.h"
 #include <cstdlib>
@@ -11,7 +11,7 @@ const int SIZE = 22;
 Picture img;
 int board[ROWS][COLS] = {};
 
-int shapes[7][4][4] = {
+int originalShapes[7][4][4] = {
     {{0,0,0,0},{1,1,1,1},{0,0,0,0},{0,0,0,0}},
     {{0,0,0,0},{0,1,1,0},{0,1,1,0},{0,0,0,0}},
     {{0,0,0,0},{1,1,1,0},{0,1,0,0},{0,0,0,0}},
@@ -20,6 +20,8 @@ int shapes[7][4][4] = {
     {{0,0,0,0},{1,0,0,0},{1,1,1,0},{0,0,0,0}},
     {{0,0,0,0},{0,0,1,0},{1,1,1,0},{0,0,0,0}}
 };
+
+int shapes[7][4][4];
 
 int colors[7][3] = {
     {0,220,230}, {240,220,0}, {170,70,220},
@@ -30,6 +32,20 @@ int currentShape = 0;
 int pieceX = 3;
 int pieceY = 0;
 int score = 0;
+bool gameOver = false;
+
+int digits[10][5][3] = {
+    {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
+    {{0,1,0},{1,1,0},{0,1,0},{0,1,0},{1,1,1}},
+    {{1,1,1},{0,0,1},{1,1,1},{1,0,0},{1,1,1}},
+    {{1,1,1},{0,0,1},{1,1,1},{0,0,1},{1,1,1}},
+    {{1,0,1},{1,0,1},{1,1,1},{0,0,1},{0,0,1}},
+    {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}},
+    {{1,1,1},{1,0,0},{1,1,1},{1,0,1},{1,1,1}},
+    {{1,1,1},{0,0,1},{0,1,0},{0,1,0},{0,1,0}},
+    {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,1,1}},
+    {{1,1,1},{1,0,1},{1,1,1},{0,0,1},{1,1,1}}
+};
 
 void drawRectangle(int x, int y, int width, int height, int r, int g, int b) {
     int row = y;
@@ -173,6 +189,40 @@ void newPiece() {
     currentShape = rand() % 7;
     pieceX = 3;
     pieceY = 0;
+
+    int row = 0;
+
+    while (row < 4) {
+        int col = 0;
+
+        while (col < 4) {
+            shapes[currentShape][row][col] = originalShapes[currentShape][row][col];
+            col++;
+        }
+        row++;
+    }
+
+    if (!canMove(pieceX, pieceY, shapes[currentShape])) {
+        gameOver = true;
+    }
+}
+
+void restartGame() {
+    int row = 0;
+
+    while (row < ROWS) {
+        int col = 0;
+
+        while (col < COLS) {
+            board[row][col] = 0;
+            col++;
+        }
+        row++;
+    }
+
+    score = 0;
+    gameOver = false;
+    newPiece();
 }
 
 void drawBlock(int x, int y, int r, int g, int b) {
@@ -182,19 +232,6 @@ void drawBlock(int x, int y, int r, int g, int b) {
     drawRectangle(screenX, screenY, SIZE, SIZE, 40, 40, 40);
     drawRectangle(screenX + 2, screenY + 2, SIZE - 4, SIZE - 4, r, g, b);
 }
-
-int digits[10][5][3] = {
-    {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
-    {{0,1,0},{1,1,0},{0,1,0},{0,1,0},{1,1,1}},
-    {{1,1,1},{0,0,1},{1,1,1},{1,0,0},{1,1,1}},
-    {{1,1,1},{0,0,1},{1,1,1},{0,0,1},{1,1,1}},
-    {{1,0,1},{1,0,1},{1,1,1},{0,0,1},{0,0,1}},
-    {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}},
-    {{1,1,1},{1,0,0},{1,1,1},{1,0,1},{1,1,1}},
-    {{1,1,1},{0,0,1},{0,1,0},{0,1,0},{0,1,0}},
-    {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,1,1}},
-    {{1,1,1},{1,0,1},{1,1,1},{0,0,1},{1,1,1}}
-};
 
 void drawDigit(int number, int x, int y) {
     int row = 0;
@@ -213,7 +250,7 @@ void drawDigit(int number, int x, int y) {
 }
 
 void drawScore() {
-    drawRectangle(280, 20, 35, 30, 18, 20, 28);
+    drawRectangle(270, 20, 50, 35, 18, 20, 28);
 
     int number = score;
     int count = 0;
@@ -240,7 +277,7 @@ void drawScore() {
     i = 0;
 
     while (i < count) {
-        drawDigit(values[i], 280 + i * 14, 25);
+        drawDigit(values[i], 270 + i * 14, 25);
         i++;
     }
 }
@@ -270,29 +307,53 @@ void drawGame() {
         row++;
     }
 
-    row = 0;
+    if (!gameOver) {
+        row = 0;
 
-    while (row < 4) {
-        int col = 0;
+        while (row < 4) {
+            int col = 0;
 
-        while (col < 4) {
-            if (shapes[currentShape][row][col] == 1) {
-                drawBlock(pieceX + col, pieceY + row,
-                          colors[currentShape][0],
-                          colors[currentShape][1],
-                          colors[currentShape][2]);
+            while (col < 4) {
+                if (shapes[currentShape][row][col] == 1) {
+                    drawBlock(pieceX + col, pieceY + row,
+                              colors[currentShape][0],
+                              colors[currentShape][1],
+                              colors[currentShape][2]);
+                }
+                col++;
             }
-            col++;
+            row++;
         }
-        row++;
     }
 
     drawScore();
+
+    if (gameOver) {
+        drawRectangle(55, 200, 210, 65, 150, 20, 20);
+        drawRectangle(65, 210, 190, 45, 30, 20, 20);
+    }
 }
 
 int main() {
     img.W = 320;
     img.H = 480;
+
+    int row = 0;
+
+    while (row < 7) {
+        int col = 0;
+
+        while (col < 4) {
+            int i = 0;
+
+            while (i < 4) {
+                shapes[row][col][i] = originalShapes[row][col][i];
+                i++;
+            }
+            col++;
+        }
+        row++;
+    }
 
     currentShape = rand() % 7;
 
@@ -306,43 +367,51 @@ int main() {
             firstFrame = false;
         }
 
-        if (is_key_pressed(263) || is_key_pressed('A')) {
-            if (canMove(pieceX - 1, pieceY, shapes[currentShape])) {
-                pieceX--;
-            }
-        }
-
-        if (is_key_pressed(262) || is_key_pressed('D')) {
-            if (canMove(pieceX + 1, pieceY, shapes[currentShape])) {
-                pieceX++;
-            }
-        }
-
-        if (is_key_pressed(265)) {
-            rotatePiece();
-        }
-
-        double fallSpeed = 0.5;
-
-        if (is_key_down(264)) {
-            fallSpeed = 0.05;
-        }
-
-        if (get_time() - lastFallTime >= fallSpeed) {
-            if (canMove(pieceX, pieceY + 1, shapes[currentShape])) {
-                pieceY++;
-            }
-            else {
-                lockPiece();
-                clearRows();
-                newPiece();
-            }
-
-            lastFallTime = get_time();
-        }
-
         if (is_key_pressed(256)) {
             close_display();
+        }
+
+        if (gameOver) {
+            if (is_key_pressed('R')) {
+                restartGame();
+                lastFallTime = get_time();
+            }
+        }
+        else {
+            if (is_key_pressed(263) || is_key_pressed('A')) {
+                if (canMove(pieceX - 1, pieceY, shapes[currentShape])) {
+                    pieceX--;
+                }
+            }
+
+            if (is_key_pressed(262) || is_key_pressed('D')) {
+                if (canMove(pieceX + 1, pieceY, shapes[currentShape])) {
+                    pieceX++;
+                }
+            }
+
+            if (is_key_pressed(265)) {
+                rotatePiece();
+            }
+
+            double fallSpeed = 0.5;
+
+            if (is_key_down(264)) {
+                fallSpeed = 0.05;
+            }
+
+            if (get_time() - lastFallTime >= fallSpeed) {
+                if (canMove(pieceX, pieceY + 1, shapes[currentShape])) {
+                    pieceY++;
+                }
+                else {
+                    lockPiece();
+                    clearRows();
+                    newPiece();
+                }
+
+                lastFallTime = get_time();
+            }
         }
 
         drawGame();
